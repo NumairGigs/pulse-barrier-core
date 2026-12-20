@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULSE-BARRIER Core | 77 GHz IWR1843 Radar Bench</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='%230B0F14' stroke='%2338BDF8' stroke-width='2'/%3E%3Cpath d='M5 12H8L10.5 6L13.5 18L16 12H19' stroke='%2338BDF8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/static/core.css">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to radar workspace</a>
+
+    <header class="command-bar" role="banner">
+        <div class="brand-block">
+            <svg class="brand-mark" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5 12H8L10.5 6L13.5 18L16 12H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="brand-copy">
+                <h1>PULSE-BARRIER Core</h1>
+                <p class="brand-sub">IWR1843 77 GHz radar bench</p>
+            </div>
+        </div>
+
+        <div class="status-cluster" role="status" aria-live="polite">
+            <span id="badge-source" class="status-tag tag-neutral">CONNECTING</span>
+            <span id="badge-state" class="status-tag tag-neutral">NO LIFE</span>
+            <span id="badge-integrity" class="status-tag tag-neutral">LINK WAIT</span>
+        </div>
+
+        <div class="action-cluster">
+            <div class="control-group" role="group" aria-label="Source and scenario">
+                <label class="sr-only" for="select-mode">Data Source Mode</label>
+                <select id="select-mode" class="ctrl ctrl-select" aria-label="Data Source Mode">
+                    <option value="AUTO" selected>Auto</option>
+                    <option value="LIVE">Live Only</option>
+                    <option value="SIMULATOR">Simulator</option>
+                </select>
+
+                <label class="sr-only" for="select-scenario">Simulator Scenario</label>
+                <select id="select-scenario" class="ctrl ctrl-select" aria-label="Simulator Scenario">
+                    <option value="BREATHING_SUBJECT" selected>Sim: Breathing</option>
+                    <option value="EMPTY_ROOM">Sim: Empty</option>
+                    <option value="MACRO_MOTION">Sim: Macro</option>
+                </select>
+            </div>
+
+            <div class="control-group" role="group" aria-label="Instrument actions">
+                <button id="btn-pause" type="button" class="ctrl" aria-pressed="false" title="Freeze frames for inspection (Space)">Pause</button>
+                <button id="btn-peak-hold" type="button" class="ctrl" aria-pressed="false" title="Retain max dynamic range envelope (H)">Peak Hold</button>
+                <button id="btn-record" type="button" class="ctrl" aria-pressed="false" title="Record telemetry rows to captures/ CSV (R)">Record CSV</button>
+                <button id="btn-theme" type="button" class="ctrl" aria-pressed="false" title="Switch between Lab Dark and Daylight Bench themes (L)">Daylight</button>
+                <button id="btn-export" type="button" class="ctrl ctrl-primary" title="Download current telemetry snapshot as JSON">Export JSON</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="alert-banner" class="alert-strip" role="alert">
+        <span id="alert-banner-text">Connecting to local server on port 8000...</span>
+        <button id="btn-banner-sim" type="button" class="ctrl ctrl-inline" hidden>Switch to Simulator</button>
+    </div>
+
+    <main id="main-content" class="deck">
+        <section class="hero-stage" aria-label="Primary target lock and spatial view">
+            <article class="instrument-frame hero-scope">
+                <div class="frame-head">
+                    <div class="frame-title-group">
+                        <h2 id="hero-scope-title">Spatial Detection Sector (0-3.0 m, +/-60 deg)</h2>
+                        <span id="cursor-hero" class="cursor-readout">Hover or tap scope to measure (r, angle)</span>
+                    </div>
+                    <div class="frame-tools">
+                        <div class="seg-group" role="group" aria-label="Hero scope mode">
+                            <button id="btn-view-polar" type="button" class="seg-btn" aria-pressed="true">Polar Sector</button>
+                            <button id="btn-view-aoa" type="button" class="seg-btn" aria-pressed="false">AoA Spectrum</button>
+                        </div>
+                        <button id="btn-expand-hero" type="button" class="icon-btn" data-expand="hero" aria-label="Expand spatial detection scope">Expand</button>
+                    </div>
+                </div>
+
+                <div class="scope-well scope-well-hero">
+                    <canvas id="canvas-hero" aria-label="Spatial radar polar sector and Capon azimuth spectrum"></canvas>
+                    <div id="offline-overlay" class="offline-card" hidden>
+                        <h3 id="offline-title">Awaiting Live Radar Stream</h3>
+                        <p id="offline-detail">No live MATLAB packets received on /api/frame within 2.0 s. Stale vitals are suppressed.</p>
+                        <ol class="bringup-steps">
+                            <li>Power DCA1000EVM (5 V / 2.5 A) with SW2 switches UP.</li>
+                            <li>Verify Ethernet static IP <code>192.168.33.30</code> (mask <code>255.255.255.0</code>).</li>
+                            <li>Run <code>START_MATLAB_ONLY.bat 1 high_res_50hz</code> or switch to Simulator.</li>
+                        </ol>
+                        <div class="offline-actions">
+                            <button id="btn-offline-sim" type="button" class="ctrl ctrl-primary">Run Built-In Simulator</button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <aside class="instrument-frame readout-column" aria-label="Cardiopulmonary lock and RF diagnostics">
+                <div class="frame-head">
+                    <h2>Cardiopulmonary Lock</h2>
+                    <span id="readout-source-note" class="mono-meta">Source: --</span>
+                </div>
+
+                <div class="vitals-hero">
+                    <div class="vital-block">
+                        <span class="vital-label">Heart Rate</span>
+                        <div class="vital-reading">
+                            <strong id="val-hr" class="vital-num">--</strong>
+                            <span class="vital-unit">BPM</span>
+                        </div>
+                    </div>
+                    <div class="vital-divider" aria-hidden="true"></div>
+                    <div class="vital-block">
+                        <span class="vital-label">Respiration</span>
+                        <div class="vital-reading">
+                            <strong id="val-rr" class="vital-num">--</strong>
+                            <span class="vital-unit">BrPM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sqi-block">
+                    <div class="sqi-head">
+                        <span class="vital-label">Cardiac Signal Quality (SQI)</span>
+                        <strong id="val-sqi" class="mono-val">--%</strong>
+                    </div>
+                    <div class="sqi-track" role="progressbar" aria-label="Cardiac Signal Quality" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sqi-progressbar">
+                        <div id="sqi-fill" class="sqi-fill"></div>
+                        <div class="sqi-gate-tick" title="45% cardiac lock gate"></div>
+                    </div>
+                    <div class="sqi-foot">
+                        <span id="val-vel" class="mono-meta">Motion v_rms: -- mm/s</span>
+                        <span class="mono-meta">Lock gate: 45%</span>
+                    </div>
+                </div>
+
+                <dl class="rf-specs" aria-label="RF telemetry parameters">
+                    <div class="spec-row">
+                        <dt>Target Range</dt>
+                        <dd id="val-range">-- m</dd>
+                    </div>
+                    <div class="spec-row">
+                        <dt>Azimuth AoA</dt>
+                        <dd id="val-aoa">-- deg</dd>
+                    </div>
+                    <div class="spec-row">
+                        <dt>Dynamic SNR</dt>
+                        <dd id="val-snr">-- dB</dd>
+                    </div>
+                    <div class="spec-row">
+                        <dt>Barrier / BR-CMI</dt>
+                        <dd id="val-barrier">--</dd>
+                    </div>
+                    <div class="spec-row">
+                        <dt>Stream Age</dt>
+                        <dd id="val-age">-- s</dd>
+                    </div>
+                    <div class="spec-row">
+                        <dt>Frame / Wire Layout</dt>
+                        <dd id="val-meta">--</dd>
+                    </div>
+                </dl>
+            </aside>
+        </section>
+
+        <section class="analysis-band" aria-label="Range and Doppler RF scopes">
+            <article class="instrument-frame">
+                <div class="frame-head">
+                    <div class="frame-title-group">
+                        <h2>Range Profile (Dynamic MTI vs Static)</h2>
+                        <span id="cursor-range" class="cursor-readout">Cyan: MTI | Slate: Static | Amber: Barrier</span>
+                    </div>
+                    <div class="frame-tools">
+                        <button id="btn-clear-peak" type="button" class="icon-btn" hidden>Clear Peak</button>
+                        <button type="button" class="icon-btn" data-expand="range" aria-label="Expand range profile scope">Expand</button>
+                    </div>
+                </div>
+                <div class="scope-well scope-well-mid">
+                    <canvas id="canvas-range" aria-label="Dynamic MTI and static range power profile in dB"></canvas>
+                </div>
+            </article>
+
+            <article class="instrument-frame">
+                <div class="frame-head">
+                    <div class="frame-title-group">
+                        <h2>Range-Doppler Map (Latest 64 Frames)</h2>
+                        <span id="cursor-rd" class="cursor-readout">Doppler span: -- mm/s</span>
+                    </div>
+                    <div class="frame-tools">
+                        <button type="button" class="icon-btn" data-expand="rd" aria-label="Expand range-Doppler heatmap">Expand</button>
+                    </div>
+                </div>
+                <div class="scope-well scope-well-mid">
+                    <canvas id="canvas-rd" aria-label="Range-Doppler intensity heatmap with dB scale"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <section class="waveform-band" aria-label="Synchronized slow-time vital waveforms">
+            <article class="instrument-frame">
+                <div class="frame-head">
+                    <div class="frame-title-group">
+                        <h2>Chest Phase Displacement (mm)</h2>
+                        <span id="cursor-disp" class="cursor-readout">Hover either waveform to lock time cursor</span>
+                    </div>
+                    <div class="frame-tools">
+                        <button type="button" class="icon-btn" data-expand="disp" aria-label="Expand chest displacement waveform">Expand</button>
+                    </div>
+                </div>
+                <div class="scope-well scope-well-wave">
+                    <canvas id="canvas-disp" aria-label="Unwrapped slow-time chest displacement in millimeters"></canvas>
+                </div>
+            </article>
+
+            <article class="instrument-frame">
+                <div class="frame-head">
+                    <div class="frame-title-group">
+                        <h2>Cardiac Proxy (rSCG 0.50-3.50 Hz)</h2>
+                        <span id="cursor-rscg" class="cursor-readout">Bandpass filtered micro-velocity (mm/s)</span>
+                    </div>
+                    <div class="frame-tools">
+                        <button type="button" class="icon-btn" data-expand="rscg" aria-label="Expand cardiac rSCG waveform">Expand</button>
+                    </div>
+                </div>
+                <div class="scope-well scope-well-wave">
+                    <canvas id="canvas-rscg" aria-label="Bandpass filtered cardiac rSCG waveform in mm/s"></canvas>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer class="status-footer" role="contentinfo">
+        <span id="footer-recording">CSV captures save under captures/</span>
+        <span class="shortcut-strip" aria-label="Keyboard shortcuts">
+            Keys: <kbd>Space</kbd> Pause | <kbd>H</kbd> Peak Hold | <kbd>R</kbd> Record | <kbd>L</kbd> Theme | <kbd>Esc</kbd> Close Zoom
+        </span>
+        <span id="footer-session">Session: -- | Profile: --</span>
+    </footer>
+
+    <div id="expand-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+        <div class="modal-shell">
+            <div class="modal-head">
+                <div class="frame-title-group">
+                    <h2 id="modal-title">Expanded Scope</h2>
+                    <span id="cursor-modal" class="cursor-readout">Move cursor over plot to inspect values</span>
+                </div>
+                <button id="btn-modal-close" type="button" class="ctrl">Close (Esc)</button>
+            </div>
+            <div class="scope-well scope-well-modal">
+                <canvas id="canvas-modal" aria-label="Expanded high-resolution radar scope"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/core.js"></script>
+</body>
+</html>

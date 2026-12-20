@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# MATLAB
+*.asv
+*.m~
+*.mexw64
+*.mexa64
+
+# Runtime captures (keep directory tracked via .gitkeep)
+captures/*.bin
+captures/*.csv
+captures/*.json
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
