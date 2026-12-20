@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "server"))
+sys.path.insert(0, str(ROOT / "telemetry_server"))
 
 import core_server  # noqa: E402
 from core_sim import CoreRadarSimulator  # noqa: E402

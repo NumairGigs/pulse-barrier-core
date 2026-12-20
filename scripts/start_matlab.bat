@@ -1,7 +1,8 @@
 @echo off
 setlocal EnableDelayedExpansion
 title PULSE-BARRIER Core MATLAB
-cd /d "%~dp0"
+pushd "%~dp0.."
+set "ROOT=%CD%"
 
 set "MODE=%~1"
 set "PROF=%~2"
@@ -17,7 +18,7 @@ if "!MODE!"=="" (
     set "MATLAB_CMD=run_core(!MODE!, '!PROF!', '!LAYOUT!')"
 )
 
-set "RUN_DIR=%~dp0matlab"
+set "RUN_DIR=%ROOT%\radar_matlab"
 set "RUN_DIR_ESC=!RUN_DIR:'=''!"
 set "MATLAB_FULL=cd('!RUN_DIR_ESC!'); !MATLAB_CMD!;"
 

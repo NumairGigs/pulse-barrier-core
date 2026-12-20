@@ -1,7 +1,8 @@
 @echo off
 setlocal EnableDelayedExpansion
 title PULSE-BARRIER Core Launcher
-cd /d "%~dp0"
+pushd "%~dp0.."
+set "ROOT=%CD%"
 
 echo ==============================================================
 echo   PULSE-BARRIER CORE  ^|  TI IWR1843BOOST + DCA1000EVM
@@ -10,8 +11,8 @@ echo.
 
 set "PY_EXE="
 set "PY_ARG="
-if exist "%~dp0.venv\Scripts\python.exe" (
-    set "PY_EXE=%~dp0.venv\Scripts\python.exe"
+if exist "%ROOT%\.venv\Scripts\python.exe" (
+    set "PY_EXE=%ROOT%\.venv\Scripts\python.exe"
 ) else (
     where python >nul 2>nul
     if !errorlevel! equ 0 (
@@ -31,10 +32,10 @@ if "!PY_EXE!"=="" (
     exit /b 1
 )
 
-"!PY_EXE!" !PY_ARG! -c "import fastapi, uvicorn, websockets, numpy, scipy, pydantic" >nul 2>nul
+"!PY_EXE!" !PY_ARG! -c "import fastapi, uvicorn, websockets, numpy, pydantic" >nul 2>nul
 if !errorlevel! neq 0 (
     echo [SETUP] Installing dependencies from requirements.txt...
-    "!PY_EXE!" !PY_ARG! -m pip install -r "%~dp0requirements.txt"
+    "!PY_EXE!" !PY_ARG! -m pip install -r "%ROOT%\requirements.txt"
     if !errorlevel! neq 0 (
         echo [ERROR] pip install failed. Check internet connection and retry.
         pause
@@ -57,7 +58,7 @@ if "!MODE!"=="0" exit /b 0
 
 echo.
 echo [1/2] Starting server on http://127.0.0.1:8000 ...
-start "PULSE-BARRIER Core Server" cmd /k "cd /d ""%~dp0server"" && ""!PY_EXE!"" !PY_ARG! core_server.py"
+start "PULSE-BARRIER Core Server" cmd /k "cd /d ""%ROOT%\telemetry_server"" && ""!PY_EXE!"" !PY_ARG! core_server.py"
 timeout /t 2 /nobreak >nul
 start "" "http://127.0.0.1:8000"
 
@@ -67,9 +68,9 @@ if "!MODE!"=="5" (
 )
 
 echo [2/2] Launching MATLAB...
-if "!MODE!"=="1" call "%~dp0START_MATLAB_ONLY.bat" 1 high_res_50hz
-if "!MODE!"=="2" call "%~dp0START_MATLAB_ONLY.bat" 1 cardiac_100hz
-if "!MODE!"=="3" call "%~dp0START_MATLAB_ONLY.bat" 3 high_res_50hz
-if "!MODE!"=="4" call "%~dp0START_MATLAB_ONLY.bat" 4 high_res_50hz
-if "!MODE!"=="6" call "%~dp0START_MATLAB_ONLY.bat" 2 high_res_50hz
+if "!MODE!"=="1" call "%ROOT%\scripts\start_matlab.bat" 1 high_res_50hz
+if "!MODE!"=="2" call "%ROOT%\scripts\start_matlab.bat" 1 cardiac_100hz
+if "!MODE!"=="3" call "%ROOT%\scripts\start_matlab.bat" 3 high_res_50hz
+if "!MODE!"=="4" call "%ROOT%\scripts\start_matlab.bat" 4 high_res_50hz
+if "!MODE!"=="6" call "%ROOT%\scripts\start_matlab.bat" 2 high_res_50hz
 exit /b 0

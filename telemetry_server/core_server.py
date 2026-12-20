@@ -23,11 +23,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 try:
     from core_sim import CoreRadarSimulator
 except ImportError:
-    from server.core_sim import CoreRadarSimulator
+    from telemetry_server.core_sim import CoreRadarSimulator
 
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DASHBOARD_DIR = BASE_DIR / "dashboard"
+DASHBOARD_DIR = BASE_DIR / "web_dashboard"
 CAPTURES_DIR = BASE_DIR / "captures"
 LIVE_STALE_TIMEOUT_S = 2.0
 VALID_MODES = ("AUTO", "SIMULATOR", "LIVE")
@@ -40,7 +40,7 @@ class CoreFramePayload(BaseModel):
     epoch: int = Field(ge=1)
     frame_id: int = Field(ge=1)
     timestamp_s: float = Field(ge=0.0)
-    source: Literal["MATLAB_LIVE", "REPLAY", "SIMULATOR", "RADAR_OFFLINE"]
+    source: Literal["MATLAB_LIVE", "MATLAB_SIM", "REPLAY", "SIMULATOR", "RADAR_OFFLINE"]
     profile: str = Field(default="high_res_50hz", min_length=1, max_length=32)
     lvds_layout: str = Field(default="non_interleaved_qi", min_length=1, max_length=32)
     capture_integrity: Literal["ok", "packet_loss", "corrupt", "offline"] = "ok"
@@ -339,7 +339,7 @@ app.mount("/static", StaticFiles(directory=str(DASHBOARD_DIR)), name="static")
 async def index():
     idx = DASHBOARD_DIR / "index.html"
     if not idx.exists():
-        return JSONResponse({"error": "dashboard/index.html missing"}, status_code=404)
+        return JSONResponse({"error": "web_dashboard/index.html missing"}, status_code=404)
     return FileResponse(str(idx))
 
 

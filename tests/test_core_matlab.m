@@ -2,13 +2,15 @@ function test_core_matlab()
 % MATLAB verification suite for LVDS unpacking, packet reassembly, and DSP.
 
     root_dir = fileparts(fileparts(mfilename('fullpath')));
-    addpath(fullfile(root_dir, 'matlab'));
+    addpath(fullfile(root_dir, 'radar_matlab'));
+    addpath(fullfile(root_dir, 'matlab_simulation'));
+    addpath(fullfile(root_dir, 'tests'));
 
-    fprintf('=== Running pulse_barrier_code MATLAB Test Suite ===\n');
+    fprintf('=== Running pulse-barrier-core MATLAB Test Suite ===\n');
 
     test_lvds_layouts_roundtrip();
     test_decode_loss_spill_wraparound_and_resync();
-    test_dsp_apnea_honesty_and_range_doppler_recency();
+    test_dsp_apnea_gating_and_range_doppler_recency();
     test_dsp_capon_rejects_static_clutter();
     test_dsp_brcmi_15db_gate();
     test_dsp_breathing_and_heart_lock();
@@ -78,7 +80,7 @@ function test_decode_loss_spill_wraparound_and_resync()
     fprintf('  [PASS] Loss boundary taint, uint32 wrap, late pkt, and severe resync.\n');
 end
 
-function test_dsp_apnea_honesty_and_range_doppler_recency()
+function test_dsp_apnea_gating_and_range_doppler_recency()
     cfg = core_cfg('high_res_50hz');
     rng(7);
     n_half = floor(cfg.n_fft / 2);
@@ -97,7 +99,7 @@ function test_dsp_apnea_honesty_and_range_doppler_recency()
     rf_rec(:, t_bin, end-63:end) = rf_rec(:, t_bin, end-63:end) + 10.0 * reshape(exp(1j * 2 * pi * 6.0 * t(end-63:end)), [1, 1, 64]);
     out_rec = core_dsp(rf_rec, cfg);
     assert(max(out_rec.range_doppler_db(:)) > 15.0, 'Range-Doppler missed recent 64-frame burst (truncated old frames?)');
-    fprintf('  [PASS] Apnea NaN honesty and recent-64-frame Range-Doppler.\n');
+    fprintf('  [PASS] Apnea null-output gating and recent-64-frame Range-Doppler.\n');
 end
 
 function test_dsp_capon_rejects_static_clutter()

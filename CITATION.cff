@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or signal processing pipeline in academic work, please cite it as below."
+title: "PULSE-BARRIER Core: 77 GHz Through-Barrier Cardiopulmonary Sensing Workbench"
+type: software
+authors:
+  - alias: "NumairGigs"
+repository-code: "https://github.com/NumairGigs/pulse-barrier-core"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-20"
+keywords:
+  - mmwave-radar
+  - iwr1843
+  - dca1000
+  - fmcw-radar
+  - vital-signs
+  - signal-processing
+  - through-barrier

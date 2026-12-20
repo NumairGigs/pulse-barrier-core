@@ -1,5 +1,5 @@
 function [ok, err_msg] = core_publish(dsp_out, meta, cfg, url)
-% Publish a validated JSON telemetry frame to server/core_server.py (/api/frame).
+% Publish a validated JSON telemetry frame to telemetry_server/core_server.py (/api/frame).
 % Uses num2cell on variable-length arrays so 1-element vectors always emit JSON [...].
 
     if nargin < 4 || isempty(url)

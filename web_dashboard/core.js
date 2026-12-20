@@ -3,6 +3,7 @@
 
     const SOURCE_CLASSES = Object.freeze({
         MATLAB_LIVE: "status-tag tag-good",
+        MATLAB_SIM: "status-tag tag-good",
         REPLAY: "status-tag tag-warn",
         SIMULATOR: "status-tag tag-neutral",
         RADAR_OFFLINE: "status-tag tag-bad",
@@ -694,15 +695,20 @@
                 { ys: frame.range_static_db, color: p.staticLine, width: 1.3 },
                 { ys: frame.range_dyn_db, color: p.accent, width: 2.0 },
             ];
+            const combined = (Array.isArray(frame.range_dyn_db) ? frame.range_dyn_db : []).concat(
+                Array.isArray(frame.range_static_db) ? frame.range_static_db : []
+            );
             if (peakHoldEnabled && Array.isArray(peakHoldData) && peakHoldData.length === (frame.range_axis_m || []).length) {
                 series.push({ ys: peakHoldData, color: p.peakHold, width: 1.4, dashed: true });
+                for (let i = 0; i < peakHoldData.length; i++) combined.push(peakHoldData[i]);
             }
+            const [rLo, rHi] = autoBounds(combined, 0.12, 30);
             const frac = pointer ? (pointer.x - 48) / Math.max(20, canvas.getBoundingClientRect().width - 72) : null;
             drawLinePlot(canvas, {
                 xs: frame.range_axis_m,
                 seriesList: series,
-                yMin: -85,
-                yMax: -15,
+                yMin: rLo,
+                yMax: rHi,
                 xUnit: "m",
                 yUnit: "dB",
                 markerX: frame.barrier_detected ? finiteNum(frame.barrier_range_m) : null,

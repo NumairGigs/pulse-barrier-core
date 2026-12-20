@@ -36,7 +36,7 @@ function out = core_dsp(rf_cube, cfg, lock_range_m)
     rd_db = 10.0 * log10(max(rd_pwr.', 1e-12));
     doppler_max_mms = (cfg.lambda * cfg.fs_slow / 4.0) * 1e3;
 
-    % Barrier-referenced common-mode phase subtraction (15 dB pilot gate).
+    % Barrier-referenced common-mode phase subtraction (15 dB pilot SNR and +6 dB static dominance).
     barrier_detected = false;
     barrier_range_m = NaN;
     barrier_bin = NaN;
@@ -44,8 +44,9 @@ function out = core_dsp(rf_cube, cfg, lock_range_m)
     static_med = max(median(static_valid), 1e-12);
     [b_pk, b_loc] = max(static_valid);
     b_snr_db = 10.0 * log10(b_pk / static_med);
+    b_dyn = max(dyn_pwr(valid_idx(b_loc)), 1e-12);
     brcmi_active = false;
-    if b_snr_db >= cfg.brcmi_min_snr_db && r_valid(b_loc) >= 0.20
+    if b_snr_db >= cfg.brcmi_min_snr_db && r_valid(b_loc) >= 0.20 && (b_pk >= 4.0 * b_dyn)
         barrier_detected = true;
         barrier_range_m = r_valid(b_loc);
         barrier_bin = valid_idx(b_loc);
@@ -118,7 +119,7 @@ function out = core_dsp(rf_cube, cfg, lock_range_m)
     out.snr_db = tgt_snr_db;
 
     z_raw = steer_w' * squeeze(rf_d(:, tgt_bin, :));
-    if brcmi_active
+    if brcmi_active && abs(barrier_bin - tgt_bin) > 2
         b_phase = angle(rf_d(1, barrier_bin, :));
         z_raw = z_raw .* exp(-1j * b_phase(:).');
     end
